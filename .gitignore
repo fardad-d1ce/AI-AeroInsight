@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
 .venv/
 venv/
 ENV/
@@ -14,6 +15,9 @@ chroma_db/
 # IDEs
 .vscode/
 .idea/
+
+# Agents
+.agents/
 
 # Notebooks
 .ipynb_checkpoints/

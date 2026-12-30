@@ -7,7 +7,8 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 import re
 from datetime import datetime
-import time
+from http.client import HTTPException
+from urllib.request import urlopen
 
 def parse_date(date_str):
     """Parse various RSS date formats into a standard ISO format (YYYY-MM-DD) and Unix timestamp.
@@ -52,8 +53,36 @@ def fetch_news(feed_urls):
         all_news_items.extend(news_items)
     return all_news_items
 
+def _fetch_article_text(link):
+    if not link.startswith(("https://", "http://")):
+        return ""
+
+    try:
+        with urlopen(link, timeout=5) as response:
+            if response.headers.get_content_type() != "text/html":
+                return ""
+            page = BeautifulSoup(response.read(), 'html.parser')
+    except (OSError, ValueError, HTTPException):
+        return ""
+
+    main = page.select_one("main, [role='main']")
+    section = main or page.find("article")
+    if not section:
+        return ""
+
+    # Airbus stories can put teaser <article> tags before the real text block.
+    body = (
+        section.select_one("[itemprop='articleBody'], #article-body")
+        or section.select_one(".text-content.rte")
+        or (main.find("article") if main else None)
+        or section
+    )
+    for clutter in body.select("nav, aside, footer, script, style, [role='navigation']"):
+        clutter.decompose()
+    return re.sub(r'\s+', ' ', body.get_text(separator=' ')).strip()
+
 def fetch_feed_news(feed_url):
-    """Fetch and parse news from an RSS feed using dictionary access for maximum robustness.
+    """Read RSS metadata and fetch article text from each entry's link.
         
     Returns:
         list: A list of dictionaries with keys: 
@@ -68,21 +97,7 @@ def fetch_feed_news(feed_url):
             title = entry.get('title', 'No Title')
             link = entry.get('link', '')
             
-            content = ""
-            # Check 'content' key safely
-            if 'content' in entry and isinstance(entry['content'], list) and len(entry['content']) > 0:
-                content = entry['content'][0].get('value', '')
-            
-            # Fallback to summary
-            if not content:
-                content = entry.get('summary', '')
-                
-            if content:
-                soup = BeautifulSoup(content, 'html.parser')
-                clean_text = soup.get_text(separator=' ')
-                clean_text = re.sub(r'\s+', ' ', clean_text).strip()
-            else:
-                clean_text = "No content available."
+            clean_text = _fetch_article_text(link)
             
             # Parse publication date
             raw_date = entry.get('published', '')
@@ -102,7 +117,7 @@ def fetch_feed_news(feed_url):
     return news_items
 
 def process_news_to_documents(news_items):
-    """Convert news items into LangChain Document objects and split into chunks with strict filtering.
+    """Convert news items into LangChain Document objects and split into chunks.
     
     Args:
         news_items (list): A list of dictionaries, each containing news item data.
@@ -116,8 +131,9 @@ def process_news_to_documents(news_items):
         content = item.get('content', '').strip()
         if not content:
             continue
-            
+        # main payload
         text = f"Title: {item['title']}\n\nContent: {content}"
+        # metadata payload
         metadata = {
             'title': item['title'],
             'link': item['link'],

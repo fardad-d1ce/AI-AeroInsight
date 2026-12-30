@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Sample Aviation News</title>
+    <link>https://example.com/</link>
+    <description>Offline feed for migration tests.</description>
+    <item>
+      <title>Fleet update</title>
+      <link>https://example.com/fleet</link>
+      <description>An airline added an aircraft to its fleet.</description>
+      <pubDate>Fri, 11 Dec 2026 12:00:00 +0000</pubDate>
+    </item>
+  </channel>
+</rss>

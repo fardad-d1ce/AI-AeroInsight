@@ -2,11 +2,8 @@ import os
 # from langchain_openai import OpenAIEmbeddings
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_chroma import Chroma
-from dotenv import load_dotenv
 
-load_dotenv()
-
-CHROMA_DB_DIR = "chroma_db"
+from .config import CHROMA_DB_DIR, EMBEDDING_MODEL
 
 # Global cache for the vector store instance
 _vector_store_cache = None
@@ -21,7 +18,7 @@ def get_vector_store():
     api_key = os.getenv("Gemini_API_KEY")
     # Using the dedicated embedding model
     embeddings = GoogleGenerativeAIEmbeddings(
-            model="gemini-embedding-2-preview",
+            model=EMBEDDING_MODEL,
             google_api_key=api_key
             )
     

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aeroinsight"
+version = "0.1.0"
+description = "Aviation news retrieval and business insights"
+requires-python = ">=3.10"
+dependencies = [
+    "beautifulsoup4",
+    "feedparser",
+    "langchain-chroma",
+    "langchain-classic",
+    "langchain-core",
+    "langchain-google-genai",
+    "langchain-huggingface",
+    "langchain-text-splitters",
+    "python-dotenv",
+    "streamlit",
+]
+
+[project.optional-dependencies]
+openai = ["langchain-openai"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
